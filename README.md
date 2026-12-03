@@ -1,103 +1,80 @@
-# Gerenciador de Tarefas - API Django
+# Gerenciador de Tarefas
 
-API backend profissional para gerenciamento de tarefas com autenticação JWT, construída com Django e Django REST Framework.  
-Permite que usuários criem contas, façam login e gerenciem suas tarefas.
+API REST para criar contas, autenticar usuários e organizar tarefas. Cada usuário
+só acessa as próprias tarefas. A listagem oferece busca por título ou descrição,
+filtro por status e paginação.
 
-## Tecnologias
-- Python 3.12  
-- Django 5  
-- Django REST Framework  
-- PostgreSQL  
-- JWT Authentication (Simple JWT)  
-- Docker & Docker Compose  
-- drf-spectacular (Swagger / OpenAPI)  
+**Stack:** Python 3.12, Django 6.0, Django REST Framework, PostgreSQL 16,
+Simple JWT, Docker Compose e OpenAPI/Swagger.
 
-## Funcionalidades
-- Registro de usuário  
-- Login com JWT  
-- Refresh token  
-- Dados do usuário autenticado  
-- CRUD de tarefas  
-- Busca e filtro de tarefas  
-- Paginação automática  
+## Rodar com Docker Compose
 
-## Estrutura do projeto
-
-backend
-├── apps
-│ ├── accounts
-│ ├── core
-│ └── tasks
-├── config
-└── manage.py
-
-
-- **accounts** → lógica de autenticação  
-- **tasks** → endpoints de tarefas  
-- **core** → utilitários globais  
-- **config** → configurações do Django  
-
-## Como rodar
-
-1. **Clonar o repositório**
+Na raiz do projeto, onde estão `manage.py` e `docker-compose.yml`:
 
 ```bash
-git clone https://github.com/seu-usuario/gerenciador-de-tarefas.git
-cd gerenciador-de-tarefas/backend
-
-Criar o arquivo .env com as variáveis
-
-# .env
-SECRET_KEY=django-insecure-dev-key
-DEBUG=True
-
-DB_NAME=tasksdb
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_HOST=db
-DB_PORT=5432
-
-Rodar com Docker (recomendado)
-
-docker compose up --build
-
-Rodar sem Docker
-
-python -m venv venv
-source venv/bin/activate  # Linux / WSL
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-
-Swagger: http://127.0.0.1:8000/api/docs/
-
-Admin: http://127.0.0.1:8000/admin/
-
-Endpoints principais
-Autenticação
-Método	Rota	Descrição
-POST	/api/auth/register	Registrar usuário
-POST	/api/auth/login	Login com JWT
-POST	/api/auth/refresh	Refresh token
-GET	/api/auth/me	Dados do usuário
-Tarefas
-Método	Rota	Descrição
-GET	/api/tasks	Lista tarefas
-POST	/api/tasks	Cria tarefa
-GET	/api/tasks/{id}	Detalha tarefa
-PUT	/api/tasks/{id}	Atualiza tarefa
-DELETE	/api/tasks/{id}	Exclui tarefa
-
+git clone https://github.com/julianoferreiralemos/gerenciador-tarefas.git
+cd gerenciador-tarefas
+cp .env.example .env
+docker compose up -d db
+docker compose exec db pg_isready -U postgres -d tasksdb
+docker compose run --rm backend python manage.py migrate
+docker compose up --build backend
 ```
 
-## Todos os endpoints de tarefas exigem JWT válido.
+Se o PostgreSQL ainda não estiver pronto, aguarde até o `pg_isready` indicar que
+está aceitando conexões antes de migrar. Os valores de exemplo são apenas para
+desenvolvimento, e o arquivo `.env` não deve ser versionado.
 
-## Status do projeto
+Abra o [Swagger](http://127.0.0.1:8000/api/docs/) para consultar e experimentar a API.
+O esquema OpenAPI está em [`/api/schema/`](http://127.0.0.1:8000/api/schema/).
 
--Backend completo e funcional
+## Rodar sem Docker
 
--JWT Authentication implementada
+Use Python 3.12 e uma instância do PostgreSQL. Crie o banco definido em
+`DB_NAME` e informe no `.env` as credenciais dessa instância. Para um banco no
+mesmo computador, use `DB_HOST=127.0.0.1` em vez de `db`.
 
--Swagger / OpenAPI configurado
+```bash
+cp .env.example .env
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
 
--Estrutura modular pronta para expansão
+Ajuste o `.env` antes de executar as migrações. No PowerShell, ative o
+ambiente virtual com `.venv\Scripts\Activate.ps1`.
+
+## Endpoints principais
+
+| Método | Caminho | Uso |
+| --- | --- | --- |
+| POST | `/api/auth/register/` | Criar conta |
+| POST | `/api/auth/login/` | Obter tokens JWT de acesso e atualização |
+| POST | `/api/auth/refresh/` | Atualizar o token de acesso |
+| GET | `/api/auth/me/` | Consultar a conta autenticada |
+| GET, POST | `/api/tasks/` | Listar ou criar tarefas |
+| GET, PATCH, PUT, DELETE | `/api/tasks/{id}/` | Consultar, atualizar ou excluir uma tarefa |
+
+Envie `Authorization: Bearer <access_token>` para acessar as rotas protegidas.
+Exemplo de filtro: `GET /api/tasks/?completed=false&search=estudar`.
+
+## Testes
+
+```bash
+python manage.py test
+# Ou com Docker Compose, após iniciar o banco:
+docker compose run --rm backend python manage.py test
+```
+
+O usuário de banco configurado precisa poder criar o banco temporário de
+testes. O GitHub Actions executa a suíte com PostgreSQL em pull requests e
+pushes na branch `main`.
+
+## Estrutura
+
+- `apps/tasks/`: modelo, filtros e API de tarefas.
+- `apps/core/`: views e serializers usados por cadastro e perfil.
+- `apps/accounts/`: testes da API de autenticação.
+- `config/`: configurações do Django e rotas do projeto.
