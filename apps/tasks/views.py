@@ -16,7 +16,7 @@ class TaskViewSet(viewsets.ModelViewSet):
     search_fields = ["title", "description"]
 
     def get_queryset(self):
-        return Task.objects.filter(user=self.request.user)
+        return Task.objects.filter(user=self.request.user).order_by("-created_at", "-pk")
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
